@@ -1,0 +1,64 @@
+version: '3.8'
+services:
+  postgres:
+    image: postgres:15
+    container_name: postgres_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1234
+      POSTGRES_DB: med_auth_db
+    ports:
+      - "5432:5432"
+    networks:
+      - mednet
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  eureka-server:
+    build: ./Eureka-Server
+    container_name: eureka_server
+    ports:
+      - "8761:8761"
+    networks:
+      - mednet
+
+  authentication-service:
+    build: ./Authentication-Service
+    container_name: auth_service
+    depends_on:
+      - eureka-server
+      - postgres
+    ports:
+      - "8082:8082"
+    networks:
+      - mednet
+
+  user-management-service:
+    build: ./User-Management-Service
+    container_name: user_service
+    depends_on:
+      - eureka-server
+      - postgres
+    ports:
+      - "8081:8081"
+    networks:
+      - mednet
+
+  api-gateway:
+    build: ./API-Gateway
+    container_name: api_gateway
+    depends_on:
+      - eureka-server
+      - authentication-service
+      - user-management-service
+    ports:
+      - "8083:8083"
+    networks:
+      - mednet
+
+networks:
+  mednet:
+    driver: bridge
+
+volumes:
+  pgdata:
